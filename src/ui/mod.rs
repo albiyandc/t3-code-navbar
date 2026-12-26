@@ -34,7 +34,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     HWND_TOPMOST, ICON_BIG, ICON_SMALL, IDC_ARROW, IDC_HAND, MSG, SM_CXICON, SM_CXSCREEN,
     SM_CXSMICON, SM_CYSCREEN, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE,
     SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE, SW_SHOW, SW_SHOWNOACTIVATE, WM_ACTIVATE, WM_CLOSE,
-    WM_DESTROY, WM_KEYDOWN, WM_KILLFOCUS, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP,
+    WM_DESTROY, WM_ERASEBKGND, WM_KEYDOWN, WM_KILLFOCUS, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP,
     WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCCALCSIZE, WM_NCHITTEST, WM_PAINT, WM_RBUTTONUP,
     WM_SETCURSOR, WM_SETFOCUS, WM_SETICON, WM_SETTINGCHANGE, WM_SIZE, WM_TIMER, WNDCLASSW,
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP,
@@ -332,7 +332,6 @@ impl AppState {
     }
 
     fn open_settings(&mut self) {
-        self.close_flyout();
         self.settings.start_with_windows = crate::installer::is_autostart_enabled();
         let pal = self.palette();
         apply_solid_rounded_shell(self.settings_hwnd, pal.is_light);
@@ -856,7 +855,15 @@ extern "system" fn flyout_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
     match msg {
         WM_ACTIVATE => {
             if (wparam.0 & 0xFFFF) == 0 {
-                with_app_mut(|app| app.close_flyout());
+                let next_hwnd = HWND(lparam.0 as *mut _);
+                with_app_mut(|app| {
+                    // Keep the flyout open when interacting with Settings so changes preview live.
+                    let to_settings = !next_hwnd.0.is_null() && next_hwnd == app.settings_hwnd;
+                    let to_taskbar = !next_hwnd.0.is_null() && next_hwnd == app.taskbar_hwnd;
+                    if !to_settings && !to_taskbar && !app.settings_open {
+                        app.close_flyout();
+                    }
+                });
             }
             LRESULT(0)
         }
@@ -1242,6 +1249,7 @@ extern "system" fn settings_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam
             });
             LRESULT(0)
         }
+        WM_ERASEBKGND => LRESULT(1),
         WM_PAINT => {
             unsafe {
                 let mut ps = PAINTSTRUCT::default();

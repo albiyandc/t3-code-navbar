@@ -149,11 +149,18 @@ pub fn apply_solid_rounded_shell(hwnd: HWND, is_light: bool) {
             &pref as *const _ as *const c_void,
             std::mem::size_of_val(&pref) as u32,
         );
+        let no_border = DWMWA_COLOR_NONE;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_BORDER_COLOR,
+            &no_border as *const _ as *const c_void,
+            std::mem::size_of::<u32>() as u32,
+        );
         let margins = MARGINS {
-            cxLeftWidth: 1,
-            cxRightWidth: 1,
-            cyTopHeight: 1,
-            cyBottomHeight: 1,
+            cxLeftWidth: 0,
+            cxRightWidth: 0,
+            cyTopHeight: 0,
+            cyBottomHeight: 0,
         };
         let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
     }
