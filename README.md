@@ -4,7 +4,13 @@
 
 Lightweight Windows 11 taskbar widget for monitoring T3 Code task status and provider quotas. Built with **Rust (Win32 + Direct2D + DirectWrite)** with no WebView or Electron overhead.
 
-![T3 Code Navbar Preview](assets/taskbar-mockup.png)
+![T3 Code Navbar on Windows 11 taskbar](assets/screenshots/taskbar.png)
+
+<p align="center">
+  <img src="assets/screenshots/flyout.png" width="46%" alt="Flyout popover with provider quotas and pace indicators">
+  &nbsp;&nbsp;
+  <img src="assets/screenshots/settings.png" width="46%" alt="Settings window">
+</p>
 
 ## Features
 
