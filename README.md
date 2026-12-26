@@ -61,7 +61,8 @@ Uninstall from **Settings → Apps → Installed apps**, or run:
 # Add -PurgeSettings to also remove %APPDATA%\t3-code-navbar\settings.json
 ```
 
-## CLI Flags
+<details>
+<summary><strong>CLI Flags</strong></summary>
 
 - `--install` Install binary, icon, Start Menu shortcut, Installed apps entry, and autostart
 - `--install-dir <dir>` Custom folder for `--install`
@@ -75,3 +76,5 @@ Uninstall from **Settings → Apps → Installed apps**, or run:
 - `--demo-layout <single|dual5h|stackedAll|switcher>` Override layout on startup
 - `--open-settings` Open the Settings window on startup
 - `--render-previews <dir>` Render 2x verification PNGs of layouts, states, flyout, and settings
+
+</details>
