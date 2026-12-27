@@ -630,27 +630,66 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// Phosphor `gear-six` (regular) style icon rendered via Direct2D PathGeometry.
     pub fn draw_icon_gear(&self, x: f32, y: f32, size: f32, color: Rgba) {
+        let Some(brush) = self.brush(color) else { return };
         let cx = x + size * 0.5;
         let cy = y + size * 0.5;
-        let outer = size * 0.44;
-        let inner = size * 0.30;
-        let stroke = (size * 0.11).max(1.2);
-        for i in 0..8 {
-            let ang = (i as f32) * std::f32::consts::FRAC_PI_4;
-            let dx = ang.cos();
-            let dy = ang.sin();
-            self.draw_line(
-                cx + dx * inner,
-                cy + dy * inner,
-                cx + dx * outer,
-                cy + dy * outer,
-                color,
-                stroke * 1.15,
+        let scale = size / 24.0;
+        let stroke = (1.65 * scale).max(1.1);
+
+        // 6-tooth rounded gear profile in normalized polar coordinates
+        // (outer radius 9.4, valley radius 7.1, tooth center every 60 deg).
+        let pt = |angle: f32, r: f32| D2D_POINT_2F {
+            x: cx + angle.cos() * r * scale,
+            y: cy + angle.sin() * r * scale,
+        };
+
+        let n = 6usize;
+        let step = std::f32::consts::TAU / n as f32;
+        let r_out = 9.4_f32;
+        let r_in = 7.0_f32;
+        // Start slightly before the first tooth (top = -PI/2)
+        let base = -std::f32::consts::FRAC_PI_2;
+
+        unsafe {
+            let Ok(geom) = self.gfx.d2d_factory.CreatePathGeometry() else {
+                return;
+            };
+            let Ok(sink) = geom.Open() else { return };
+
+            let p0 = pt(base - 0.16, r_out);
+            sink.BeginFigure(
+                p0,
+                windows::Win32::Graphics::Direct2D::Common::D2D1_FIGURE_BEGIN_HOLLOW,
             );
+            for i in 0..n {
+                let a = base + i as f32 * step;
+                let a_next = a + step;
+                // Flat/slightly arched tooth crest
+                sink.AddBezier(&windows::Win32::Graphics::Direct2D::Common::D2D1_BEZIER_SEGMENT {
+                    point1: pt(a - 0.06, r_out + 0.35),
+                    point2: pt(a + 0.06, r_out + 0.35),
+                    point3: pt(a + 0.16, r_out),
+                });
+                // Right flank descending to valley
+                sink.AddLine(pt(a + 0.25, r_in + 0.35));
+                // Smooth valley curve to next tooth's left flank
+                sink.AddBezier(&windows::Win32::Graphics::Direct2D::Common::D2D1_BEZIER_SEGMENT {
+                    point1: pt(a + 0.36, r_in - 0.2),
+                    point2: pt(a_next - 0.36, r_in - 0.2),
+                    point3: pt(a_next - 0.25, r_in + 0.35),
+                });
+                // Left flank ascending to next tooth crest
+                sink.AddLine(pt(a_next - 0.16, r_out));
+            }
+            sink.EndFigure(windows::Win32::Graphics::Direct2D::Common::D2D1_FIGURE_END_CLOSED);
+            let _ = sink.Close();
+            self.rt.DrawGeometry(&geom, &brush, stroke, None);
         }
-        self.stroke_circle(cx, cy, inner, color, stroke);
-        self.stroke_circle(cx, cy, size * 0.12, color, stroke * 0.85);
+
+        // Center hole circle (Phosphor gear-six proportion)
+        self.stroke_circle(cx, cy, 3.0 * scale, color, stroke);
     }
 
     pub fn draw_icon_fail_triangle(&self, x: f32, y: f32, size: f32, color: Rgba) {

@@ -157,10 +157,10 @@ pub fn apply_solid_rounded_shell(hwnd: HWND, is_light: bool) {
             std::mem::size_of::<u32>() as u32,
         );
         let margins = MARGINS {
-            cxLeftWidth: 0,
-            cxRightWidth: 0,
-            cyTopHeight: 0,
-            cyBottomHeight: 0,
+            cxLeftWidth: 1,
+            cxRightWidth: 1,
+            cyTopHeight: 1,
+            cyBottomHeight: 1,
         };
         let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
     }

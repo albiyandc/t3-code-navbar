@@ -32,10 +32,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
     ShowWindow, TranslateMessage, CS_HREDRAW, CS_VREDRAW, HICON, HTBOTTOM, HTBOTTOMLEFT,
     HTBOTTOMRIGHT, HTCAPTION, HTCLIENT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT,
     HWND_TOPMOST, ICON_BIG, ICON_SMALL, IDC_ARROW, IDC_HAND, MSG, SM_CXICON, SM_CXSCREEN,
-    SM_CXSMICON, SM_CYSCREEN, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE,
+    SM_CXSMICON, SM_CYSCREEN, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE,
     SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE, SW_SHOW, SW_SHOWNOACTIVATE, WM_ACTIVATE, WM_CLOSE,
     WM_DESTROY, WM_ERASEBKGND, WM_KEYDOWN, WM_KILLFOCUS, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP,
-    WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCCALCSIZE, WM_NCHITTEST, WM_PAINT, WM_RBUTTONUP,
+    WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCACTIVATE, WM_NCCALCSIZE, WM_NCHITTEST, WM_NCPAINT, WM_PAINT, WM_RBUTTONUP,
     WM_SETCURSOR, WM_SETFOCUS, WM_SETICON, WM_SETTINGCHANGE, WM_SIZE, WM_TIMER, WNDCLASSW,
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP,
     WS_SYSMENU, WS_THICKFRAME,
@@ -346,17 +346,23 @@ impl AppState {
             let sx = anchor.monitor_work.left + ((anchor.monitor_work.right - anchor.monitor_work.left) - phys_w) / 2;
             let sy = anchor.monitor_work.top + ((anchor.monitor_work.bottom - anchor.monitor_work.top) - phys_h) / 2;
             unsafe {
-                let _ = SetWindowPos(self.settings_hwnd, HWND::default(), sx, sy, phys_w, phys_h, SWP_NOZORDER);
+                let _ = SetWindowPos(
+                    self.settings_hwnd,
+                    HWND::default(),
+                    sx,
+                    sy,
+                    phys_w,
+                    phys_h,
+                    SWP_NOZORDER | SWP_FRAMECHANGED,
+                );
             }
         }
         self.settings_open = true;
         self.settings_dropdown = None;
+        self.render_settings();
         unsafe {
             let _ = ShowWindow(self.settings_hwnd, SW_SHOW);
             let _ = SetForegroundWindow(self.settings_hwnd);
-        }
-        self.render_settings();
-        unsafe {
             let _ = InvalidateRect(self.settings_hwnd, None, false);
         }
     }
@@ -993,6 +999,8 @@ extern "system" fn settings_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam
             }
             unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
         }
+        WM_NCACTIVATE => LRESULT(1),
+        WM_NCPAINT => LRESULT(0),
         WM_NCHITTEST => {
             let mut pt = POINT {
                 x: (lparam.0 & 0xFFFF) as u16 as i16 as i32,
